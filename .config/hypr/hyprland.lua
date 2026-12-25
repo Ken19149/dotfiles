@@ -22,12 +22,12 @@
 hl.monitor({
 	output = "eDP-2",
 	mode = "2560x1600@240",
-	position = "auto",
+	position = "0x0",
 	scale = "1.6",
 })
 
 hl.monitor({
-	output = "DP-4",
+	output = "HDMI-A-1",
 	mode = "1920x1080@60",
 	position = "1600x0",
 	scale = "1",
@@ -55,8 +55,10 @@ hl.on("hyprland.start", function()
 	hl.exec_cmd("awww-daemon & hyprpm reload -n & otd-daemon & fcitx5 & wayscriber --daemon")
 	-- hl.exec_cmd("nm-applet")
 	hl.exec_cmd("awww img ~/Pictures/wallpapers/nb-wish.gif & waybar # & sleep 0.5 && killall -SIGUSR1 waybar")
-	-- hl.exec_cmd("/home/ken/projects/OCRHotkey/v2/.venv/bin/python /home/ken/projects/OCRHotkey/v2/meiki_daemon.py")
-	-- hl.exec_cmd("/home/ken/projects/OCRHotkey/v2/.venv-paddle/bin/python /home/ken/projects/OCRHotkey/v2/paddle_daemon.py")
+	hl.exec_cmd("/home/ken/projects/OCRHotkey/v2/.venv/bin/python /home/ken/projects/OCRHotkey/v2/meiki_daemon.py")
+	hl.exec_cmd(
+		"/home/ken/projects/OCRHotkey/v2/.venv-paddle/bin/python /home/ken/projects/OCRHotkey/v2/paddle_daemon.py"
+	)
 	hl.exec_cmd("zen-browser", { workspace = "1 silent" })
 	hl.exec_cmd("~/.config/hypr/scripts/launch_main.sh", { workspace = "2 silent" })
 	hl.exec_cmd("localsend", { workspace = "5 silent" })
@@ -97,8 +99,20 @@ package.path = package.path .. ";./?.lua;./?/init.lua"
 local smw = require("plugins.split-monitor-workspaces")
 
 smw.setup({
-	workspace_count = 10, -- This will create 5 persistent workspaces on each monitor at startup
+	workspace_count = 10,
 })
+
+local mainMod = "SUPER"
+for i = 1, smw.get_amount_of_workspaces() do
+	local n = tostring(i)
+	if n == "10" then
+		n = "0"
+	end -- Optional if you configured 10 workspaces: bind workspace 10 to SUPER + 0
+	-- Switch to the Nth workspace on the currently focused monitor.
+	hl.bind(mainMod .. " +" .. n, smw.workspace(n))
+	-- Move the active window to the Nth workspace on the currently focused monitor silently (no focus change).
+	hl.bind(mainMod .. " + SHIFT +" .. n, smw.move_to_workspace_silent(n))
+end
 
 -----------------------
 ---- LOOK AND FEEL ----
@@ -345,11 +359,13 @@ hl.bind(mainMod .. " + F", hl.dsp.exec_cmd("grim - | wl-copy")) -- whole screen
 
 -- Switch workspaces with mainMod + [0-9]
 -- Move active window to a workspace with mainMod + SHIFT + [0-9]
+--[[ 
 for i = 1, 10 do
 	local key = i % 10 -- 10 maps to key 0
 	hl.bind(mainMod .. " + " .. key, hl.dsp.focus({ workspace = i }))
 	hl.bind(mainMod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = i }))
 end
+]]
 
 -- Example special workspace (scratchpad)
 -- hl.bind(mainMod .. " + S", hl.dsp.workspace.toggle_special("magic"))
